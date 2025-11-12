@@ -4,7 +4,6 @@
 #import "Window_Creation";
 Input   :: #import "Input";
 Simp    :: #import "Simp";
-Unicode :: #import "Unicode";
 
 base_dir: string;
 
@@ -110,7 +109,8 @@ main :: () {
     }
 }
 
-vel := 0.0;
+xVel := 500.0;
+yVel := 500.0;
 xPos := 0.0;
 yPos := 0.0;
 last_time := 0.0;
@@ -133,8 +133,25 @@ draw_one_frame :: () {
         now := seconds_since_init();
         delta := cast(float32)(now - last_time);
 
-        xPos = xPos + (vel * delta);
-        yPos = yPos + (vel * delta);
+        xPos = xPos + (xVel * delta * aspect_ratio);
+        yPos = yPos + (yVel * delta * aspect_ratio);
+
+        if xPos + max_width > w {
+            xVel = xVel * -1;
+            xPos = w - max_width;
+        } 
+        if yPos + max_height > h {
+            yVel = yVel * -1;
+            yPos = h - max_height;
+        }
+        if xPos < 0 {
+            xVel = xVel * -1;
+            xPos = 0;
+        }
+        if yPos < 0  {
+            yVel = yVel * -1;
+            yPos = 0;
+        }
 
         Simp.immediate_quad(
             .{0 + xPos        , 0 + yPos}, 
