@@ -1,29 +1,77 @@
 #import "Basic";
-//#import "String";
+#import "System";
+#import "String";
 #import "Window_Creation";
 Input   :: #import "Input";
 Simp    :: #import "Simp";
 Unicode :: #import "Unicode";
 
-WIDTH :: 200;
-HEIGHT :: 200;
+base_dir: string;
+
+window: Window_Type;
+image: Simp.Texture;
+
+WIDTH :: 400;
+HEIGHT :: 400;
+window_width : s32 = WIDTH;
+window_height: s32 = HEIGHT;
 should_quit := false;
 
+red := .0;
+green := .0;
+blue := .0;
+
 main :: () {
-    print("Hello Sailor!");
+    print("Hello Sailor!\n");
+
+    #if OS == .WINDOWS {
+        Windows :: #import "Windows";
+        Windows.SetProcessDPIAware();
+
+        // Windows is very bad at thread-switching by default unless you do this. Sad.(?)
+        Windows.timeBeginPeriod(1);
+    }
+
+    // IDK what an OUNCE is.
+    #if OS == .OUNCE {
+        base_dir = copy_string(fs.mount_rom());
+    } else {
+        path := path_strip_filename(get_path_of_running_executable());
+        set_working_directory(path);
+        base_dir = ".";
+    }
     
-    window := create_window(width=WIDTH, height=HEIGHT, "Screen Saver.exe");
+    WANTED_MSAA :: 8;
+    window = create_window(width=WIDTH, height=HEIGHT, "Screen Saver.exe", wanted_msaa=WANTED_MSAA);
+    
+    // On other operating systems, the MSAA value needs to be passed to *_create_context, so we
+    // need to have an extra step here if you want MSAA.
+    msaa := Simp.prepare_window(window, wanted_msaa = WANTED_MSAA);
+    log("Wanted MSAA: %\nChosen MSAA: %", WANTED_MSAA, msaa);
+
+    // Actual render size in pixels can be different from the window dimensions we specified above (for example on high-resolution displays on macOS/iOS).
+    window_width, window_height = Simp.get_render_dimensions(window);
+
     Simp.set_render_target(window);
 
-    red := .0;
-    green := .0;
-    blue := .0;
+    loadImageSuccess := Simp.texture_load_from_file(*image, tprint("%/image_test.jpg", base_dir));
+    assert(loadImageSuccess);
 
     while !should_quit {
-        reset_temporary_storage();
         Input.update_window_events();
 
-        // TODO: Handle window resizes
+        for Input.get_window_resizes() {
+            Simp.update_window((it.window));
+
+            if it.window == window {
+                should_reinit := (it.width != window_width) || (it.height != window_height);
+            
+                window_width = it.width;
+                window_height = it.height;
+                
+                // NOTE: reinit other things if needed. e.g. fonts.
+            }
+        }
 
         for event : Input.events_this_frame {
             if event.type == .QUIT {
@@ -56,7 +104,46 @@ main :: () {
             }
         }
 
-        Simp.clear_render_target(red, green, blue, 1);
-        Simp.swap_buffers(window);
+        draw_one_frame();
+        sleep_milliseconds(10);
+        reset_temporary_storage();
     }
+}
+
+vel := 0.0;
+xPos := 0.0;
+yPos := 0.0;
+last_time := 0.0;
+draw_one_frame :: () {
+    Simp.clear_render_target(red, green, blue, 1);
+
+    // Render image
+    if image.width && image.height {
+        Simp.set_shader_for_images(*image);
+        Simp.immediate_begin();
+        
+        // Calculate image size
+        w := cast(float) window_width;
+        h := cast(float) window_height;
+        max_width := w * 0.25;
+        aspect_ratio := max_width / image.width;
+        max_height := image.height * aspect_ratio;
+
+        // Move the quad
+        now := seconds_since_init();
+        delta := cast(float32)(now - last_time);
+
+        xPos = xPos + (vel * delta);
+        yPos = yPos + (vel * delta);
+
+        Simp.immediate_quad(
+            .{0 + xPos        , 0 + yPos}, 
+            .{max_width + xPos, 0 + yPos}, 
+            .{max_width + xPos, max_height + yPos}, 
+            .{0 + xPos        , max_height + yPos}
+        );
+    }
+
+    last_time = cast(float32)seconds_since_init();
+    Simp.swap_buffers(window);
 }
