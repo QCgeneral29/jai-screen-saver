@@ -4,12 +4,15 @@
 #import "Math";
 #import "Random";
 #import "Window_Creation";
+#import "GL";
 Input   :: #import "Input";
 Simp    :: #import "Simp";
 
 base_dir: string;
 
 window: Window_Type;
+saved_window_info: Saved_Window_Info;
+is_fullscreen := true;
 image: Simp.Texture;
 
 WIDTH :: 400;
@@ -18,6 +21,7 @@ window_width : s32 = WIDTH;
 window_height: s32 = HEIGHT;
 should_quit := false;
 
+// For background
 red := .0;
 green := .0;
 blue := .0;
@@ -46,7 +50,7 @@ main :: () {
     // On other operating systems, the MSAA value needs to be passed to *_create_context, so we
     // need to have an extra step here if you want MSAA.
     msaa := Simp.prepare_window(window, wanted_msaa = WANTED_MSAA);
-    //log("Wanted MSAA: %\nChosen MSAA: %", WANTED_MSAA, msaa);
+    log("Wanted MSAA: %\nChosen MSAA: %", WANTED_MSAA, msaa);
 
     // Actual render size in pixels can be different from the window dimensions we specified above (for example on high-resolution displays on macOS/iOS).
     window_width, window_height = Simp.get_render_dimensions(window);
@@ -55,6 +59,11 @@ main :: () {
 
     loadImageSuccess := Simp.texture_load_from_file(*image, tprint("%/dvd.png", base_dir));
     assert(loadImageSuccess);
+
+    // Simp has an argument for vsync in swap_buffers, but I don't believe it is implemented yet -Landen 11/4/2025
+    wglSwapIntervalEXT(1);
+    // Run this once, as we usually want to start in fullscreen.
+    toggle_fullscreen(window, is_fullscreen, *saved_window_info);
 
     while !should_quit {
         Input.update_window_events();
@@ -81,6 +90,9 @@ main :: () {
                 if event.key_code == {
                     case .ESCAPE;
                         should_quit = true;
+                    case #char "F";
+                        is_fullscreen = !is_fullscreen;
+                        toggle_fullscreen(window, is_fullscreen, *saved_window_info);
                     case #char "Q";
                         red = red + .1;
                         if red > 1 then red = 1;
@@ -104,7 +116,7 @@ main :: () {
         }
 
         draw_one_frame();
-        sleep_milliseconds(10);
+        //sleep_milliseconds(10);
         reset_temporary_storage();
     }
 }
