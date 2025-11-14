@@ -194,3 +194,9 @@ random_color :: () {
     };
 }
 
+#run {
+    #if OS == .WINDOWS {
+        WR :: #import "Windows_Resources";
+        WR.disable_runtime_console();
+    }
+}
