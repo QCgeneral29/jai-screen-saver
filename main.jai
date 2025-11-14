@@ -1,6 +1,8 @@
 #import "Basic";
 #import "System";
 #import "String";
+#import "Math";
+#import "Random";
 #import "Window_Creation";
 Input   :: #import "Input";
 Simp    :: #import "Simp";
@@ -21,8 +23,6 @@ green := .0;
 blue := .0;
 
 main :: () {
-    print("Hello Sailor!\n");
-
     #if OS == .WINDOWS {
         Windows :: #import "Windows";
         Windows.SetProcessDPIAware();
@@ -41,19 +41,19 @@ main :: () {
     }
     
     WANTED_MSAA :: 8;
-    window = create_window(width=WIDTH, height=HEIGHT, "Screen Saver.exe", wanted_msaa=WANTED_MSAA);
+    window = create_window(width=WIDTH, height=HEIGHT, "Screen Saver", wanted_msaa=WANTED_MSAA);
     
     // On other operating systems, the MSAA value needs to be passed to *_create_context, so we
     // need to have an extra step here if you want MSAA.
     msaa := Simp.prepare_window(window, wanted_msaa = WANTED_MSAA);
-    log("Wanted MSAA: %\nChosen MSAA: %", WANTED_MSAA, msaa);
+    //log("Wanted MSAA: %\nChosen MSAA: %", WANTED_MSAA, msaa);
 
     // Actual render size in pixels can be different from the window dimensions we specified above (for example on high-resolution displays on macOS/iOS).
     window_width, window_height = Simp.get_render_dimensions(window);
 
     Simp.set_render_target(window);
 
-    loadImageSuccess := Simp.texture_load_from_file(*image, tprint("%/image_test.jpg", base_dir));
+    loadImageSuccess := Simp.texture_load_from_file(*image, tprint("%/dvd.png", base_dir));
     assert(loadImageSuccess);
 
     while !should_quit {
@@ -109,10 +109,11 @@ main :: () {
     }
 }
 
-xVel := 500.0;
-yVel := 500.0;
+xVel := 100.0;
+yVel := 100.0;
 xPos := 0.0;
 yPos := 0.0;
+color : Vector4 = .{1.0, 1.0, 1.0, 1.0};
 last_time := 0.0;
 draw_one_frame :: () {
     Simp.clear_render_target(red, green, blue, 1);
@@ -139,28 +140,45 @@ draw_one_frame :: () {
         if xPos + max_width > w {
             xVel = xVel * -1;
             xPos = w - max_width;
+            random_color();
         } 
         if yPos + max_height > h {
             yVel = yVel * -1;
             yPos = h - max_height;
+            random_color();
         }
         if xPos < 0 {
             xVel = xVel * -1;
             xPos = 0;
+            random_color();
         }
         if yPos < 0  {
             yVel = yVel * -1;
             yPos = 0;
+            random_color();
         }
 
         Simp.immediate_quad(
             .{0 + xPos        , 0 + yPos}, 
             .{max_width + xPos, 0 + yPos}, 
             .{max_width + xPos, max_height + yPos}, 
-            .{0 + xPos        , max_height + yPos}
+            .{0 + xPos        , max_height + yPos},
+            color, color, color, color
         );
+        // I don't know what this does.
+        Simp.immediate_flush();
     }
 
     last_time = cast(float32)seconds_since_init();
     Simp.swap_buffers(window);
 }
+
+random_color :: () {
+    color = .{
+        random_get_zero_to_one(),
+        random_get_zero_to_one(),
+        random_get_zero_to_one(),
+        1.0
+    };
+}
+
